@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>混進動物園的鬼 3D</title>
+<style>
+:root{--navy:#12284a;--navy2:#1d3d6e;--lamp:#f28c28;--cream:#fff4dc;--ink:#10213d;--ok:#35d07f}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 "Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;background:var(--navy);color:var(--cream)}
+header{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;padding:8px 14px;background:#0b1a33;border-bottom:3px solid var(--lamp)}
+header h1{font-size:19px;margin:0}#status{font-size:15px}
+main{display:grid;grid-template-columns:1fr 390px;min-height:calc(100vh - 52px)}
+#stage{position:relative;min-height:420px;background:#9fd3f0}
+#cv{width:100%;height:100%;display:block}
+#tools{position:absolute;left:8px;top:8px;display:flex;gap:6px;flex-wrap:wrap}
+#banner{position:absolute;left:0;right:0;bottom:12px;text-align:center;pointer-events:none}
+#banner span{background:rgba(11,26,51,.88);padding:6px 14px;border-radius:20px;display:inline-block}
+#panel{padding:12px 14px;overflow:auto;background:var(--navy);border-left:3px solid var(--navy2)}
+button,select,input{font:inherit;border-radius:8px;border:2px solid var(--navy2)}
+button{background:var(--lamp);color:#1b1000;padding:6px 12px;cursor:pointer;font-weight:700;border-color:#c46b12}
+button.sec{background:#e8eef8;color:var(--ink);border-color:#9bb0d0}button[aria-pressed=true]{outline:3px solid #fff}
+button:disabled{opacity:.45;cursor:not-allowed}button:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:2px}
+h2{font-size:15px;margin:14px 0 6px;color:#ffd9a0}
+ul{list-style:none;margin:0;padding:0}li.p{display:flex;gap:8px;align-items:center;padding:4px 6px;border-radius:8px}
+li.cur{background:#2b4f86}li.out{opacity:.5}.tag{font-size:13px;padding:0 7px;border-radius:10px;background:#e8eef8;color:var(--ink)}.tag.t{background:var(--ok)}.tag.c{background:var(--lamp)}
+.hand{display:flex;flex-wrap:wrap;gap:5px}.card{background:var(--cream);color:var(--ink);border-radius:8px;padding:3px 7px;font-size:14px;border:2px solid #d9c9a3}
+.card.ghost{background:#2c2c3c;color:#fff;border-color:#a0f}.card.fn{background:#dbe9ff;border-color:#7fa6e6}
+.tiles{display:flex;flex-wrap:wrap;gap:6px}.tiles button{background:#2f5da8;color:#fff;border-color:#6d98dc;min-width:50px;min-height:64px}
+#note{background:#0b1a33;border-left:4px solid var(--lamp);padding:6px 10px;margin:8px 0;min-height:30px}
+#msg{color:#ffb4b4;min-height:24px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
+#mask{position:fixed;inset:0;background:rgba(7,16,32,.97);display:none;place-items:center;text-align:center;z-index:9;padding:20px}
+#mask.on{display:grid}#mask div{max-width:420px}#mask h2{font-size:24px;color:#fff}
+dialog{background:var(--cream);color:var(--ink);border-radius:12px;max-width:560px}
+@media(max-width:820px){main{grid-template-columns:1fr}#stage{height:56vh;min-height:300px}#panel{border-left:0}}
+</style></head><body>
+<header><h1>混進動物園的鬼</h1><span id="status" aria-live="polite">載入中…</span></header>
+<main>
+<section id="stage" aria-label="3D 動物園牌桌">
+<canvas id="cv"></canvas>
+<div id="tools">
+<button class="sec" id="bView" aria-pressed="false">切換頂視</button>
+<button class="sec" id="bAuto" aria-pressed="true">自動運鏡：開</button>
+<button class="sec" id="bSkip" disabled>跳過動畫</button>
+<button class="sec" id="bLow" aria-pressed="false">低效能：關</button>
+</div>
+<div id="banner" aria-live="polite"></div>
+</section>
+<aside id="panel">
+<div class="row"><button class="sec" id="bRules">規則</button><button class="sec" id="bNew">重新開局</button></div>
+<h2>玩家（抽牌方向 <span id="dir"></span>）</h2><ul id="plist"></ul>
+<h2>你的手牌</h2><div id="hand" class="hand"></div>
+<div id="note" role="status"></div><div id="msg" role="alert"></div>
+<div id="act"></div>
+</aside></main>
+<div id="mask"><div id="maskbox"></div></div>
+<dialog id="dRules"><h3>規則（依 main(2).py 實作）</h3>
+<ul style="list-style:disc;padding-left:20px"><li>2～8 人；52 張動物牌＋6 張功能牌＋1 張鬼牌，洗勻平均發牌，前面的玩家多拿一張。</li>
+<li>開局先丟掉手上成對的動物牌。輪流從「下一位」手中抽一張（不可看牌面），能配對就丟出。</li>
+<li>抽牌前可使用一張功能牌（可略過）；不使用的功能牌可能被抽走。鬼牌、功能牌不能配對。</li>
+<li>手牌出完者出局，之後被跳過。最後留著鬼牌的人是輸家。</li>
+<li>同一台電腦輪流操作：換人時會出現交棒遮罩，確認是你再開始。</li></ul>
+<form method="dialog"><button>關閉</button></form></dialog>
+<dialog id="dSetup"><h3>開始遊戲</h3>
+<div class="row"><label>人數 <select id="nPl"></select></label></div>
+<div class="row"><label>名稱（逗號分隔，可留空）<br><input id="names" size="30" placeholder="小明,小華"></label></div>
+<div class="row"><button id="bStart">開始</button></div></dialog>
+<script src="/static/game.js"></script></body></html>
